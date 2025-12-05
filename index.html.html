@@ -1,0 +1,566 @@
+<html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Juego Caricatura Animado: Seguridad Vial</title>
+<style>
+  :root{
+    --bg1:#fff7ff; --bg2:#fffef6;
+    --card:#fff;
+    --accent:#ff6fb5; --accent2:#ffd166; --accent3:#7be495;
+    --text:#2b2b2b; --muted:#6b6b6b;
+    --success:#2ecc71; --danger:#ff5c5c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family: "Comic Sans MS", "Comic Neue", Arial, sans-serif;
+    background: linear-gradient(180deg,var(--bg1),var(--bg2));
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:18px;
+  }
+  .app{width:100%;max-width:980px;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(15,20,40,0.12); background:linear-gradient(180deg,#fff,#fffefc);}
+  header{background: linear-gradient(90deg, rgba(255,111,181,0.95), rgba(255,209,102,0.95)); padding:18px 20px; color:white; display:flex; align-items:center; gap:12px;}
+  header h1{margin:0;font-size:20px}
+  header p{margin:0;font-size:12px;opacity:.95}
+  main{padding:18px}
+  .row{display:flex;gap:14px;flex-wrap:wrap}
+  .card{background:var(--card);border-radius:14px;padding:12px;box-shadow:0 10px 24px rgba(20,40,80,0.04);flex:1;min-width:260px}
+  .big-emoji{font-size:52px;display:inline-block;padding:6px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff7ff)}
+  .intro-text{color:var(--text);line-height:1.45}
+  .avatars{display:flex;gap:10px;margin-top:10px}
+  .avatar{flex:1;text-align:center;padding:8px;border-radius:12px;border:2px dashed rgba(0,0,0,0.05);cursor:pointer;transition:all .14s}
+  .avatar:hover{transform:translateY(-6px)}
+  .avatar.selected{border-style:solid;box-shadow:0 8px 22px rgba(255,111,181,0.12);background:linear-gradient(180deg,#fff6fb,#fff)}
+  .avatar img{width:72px;height:72px;display:block;margin:auto}
+  .avatar span{display:block;margin-top:8px;font-weight:700;color:var(--text)}
+  .btn{display:inline-block;padding:10px 14px;border-radius:12px;background:var(--accent);color:white;border:none;cursor:pointer;font-weight:700;box-shadow:0 8px 18px rgba(0,0,0,0.08)}
+  .btn.secondary{background:var(--accent2);color:#333}
+  .small{font-size:13px;color:var(--muted)}
+  .quiz{display:none}
+  .top-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .progress-wrap{flex:1;height:12px;background:linear-gradient(90deg,#fff,#fff);border-radius:12px;overflow:hidden;border:2px solid rgba(0,0,0,0.03)}
+  .progress-inner{height:100%;width:0;background:linear-gradient(90deg,var(--accent3),#7bd1ff);transition:width .35s}
+  .q-card{padding:14px;border-radius:12px;background:linear-gradient(180deg,#fff,#fffcff);box-shadow:0 10px 22px rgba(20,40,80,0.04)}
+  h2.q-title{margin:0;color:var(--text);font-size:18px}
+  p.q-desc{margin:6px 0 12px 0;color:var(--muted)}
+  .options{display:flex;flex-direction:column;gap:10px}
+  .option{padding:12px;border-radius:12px;background:linear-gradient(180deg,#fff,#fff);border:2px dashed rgba(0,0,0,0.04);cursor:pointer;display:flex;gap:12px;align-items:center;transition:transform .12s,box-shadow .12s}
+  .option:hover{transform:translateY(-6px);box-shadow:0 18px 30px rgba(20,40,80,0.06)}
+  .option.correct{background:linear-gradient(90deg,#eafff3,#f1fff9);border-color:rgba(34,197,94,0.25)}
+  .option.wrong{background:linear-gradient(90deg,#fff8f8,#fff5f5);border-color:rgba(255,92,92,0.18)}
+  .feedback{height:28px;font-weight:800;margin-top:10px}
+  .controls{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .result{display:none;padding:18px;text-align:center}
+  .score{font-size:40px;font-weight:900;margin:8px 0;color:var(--accent)}
+  .recommendations{text-align:left;max-width:720px;margin:12px auto;color:var(--muted)}
+  footer{padding:12px 18px;background:linear-gradient(180deg,#fff,#fffdf6);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  @media (max-width:720px){ .row{flex-direction:column} .avatar img{width:56px;height:56px} }
+
+  /* small animations */
+  .pop { animation: pop .28s ease; }
+  @keyframes pop { 0%{transform:scale(.98)} 50%{transform:scale(1.06)} 100%{transform:scale(1)} }
+
+  /* image container */
+  .scene { width:100%;max-width:480px;margin:12px auto;border-radius:12px;overflow:hidden;border:8px solid rgba(255,255,255,0.6);box-shadow:0 12px 28px rgba(20,40,80,0.06) }
+  .scene svg{display:block;width:100%;height:auto}
+
+  /* confetti */
+  #confettiCanvas{position:fixed;left:0;top:0;pointer-events:none;width:100%;height:100%;z-index:9999}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Juego caricatura seguridad vial">
+  <header>
+    <div style="display:flex;flex-direction:column;flex:1">
+      <h1>🎈 Juego Caricatura: Seguridad Vial</h1>
+      <p style="margin:0">Responde, aprende y gana la medalla de ciudadan@ responsable — ¡vamos, Citlali!</p>
+    </div>
+    <div style="text-align:right">
+      <div class="small">Preguntas: <strong id="totalQuestions">15</strong></div>
+      <div class="small">Puntaje: <strong id="scoreDisplay">0</strong></div>
+    </div>
+  </header>
+
+  <main style="padding:16px">
+    <!-- Intro -->
+    <section id="intro" class="row" style="align-items:flex-start">
+      <div class="card" style="flex:2">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="big-emoji">😺</div>
+          <div>
+            <h3 style="margin:0">¡Hola, Citlali! 💕</h3>
+            <p class="intro-text">Eres la heroína de la ciudad: elige un avatar caricatura y responde 15 preguntas sobre normas de tránsito. Cada acierto suma. Al final tendrás recomendaciones para mejorar.</p>
+            <div style="margin-top:12px">
+              <button class="btn" id="startBtn">Iniciar juego</button>
+              <button class="btn secondary" id="howBtn">¿Cómo jugar?</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scene" id="sceneIntro" style="margin-top:12px">
+          <!-- simple SVG street illustration (inline) -->
+          <svg viewBox="0 0 800 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="800" height="220" fill="#e6f7ff"/>
+            <rect x="0" y="140" width="800" height="80" fill="#2b2b2b"/>
+            <g id="cars">
+              <rect x="60" y="100" width="120" height="36" rx="10" fill="#ff6fb5">
+                <animate attributeName="x" from="60" to="420" dur="6s" repeatCount="indefinite" />
+              </rect>
+              <rect x="200" y="96" width="100" height="40" rx="10" fill="#7be495">
+                <animate attributeName="x" from="200" to="520" dur="8s" repeatCount="indefinite" />
+              </rect>
+            </g>
+            <circle cx="700" cy="120" r="28" fill="#ffd166"/>
+            <text x="22" y="38" font-size="18" fill="#045" font-weight="700">¡Bienvenida a la ciudad segura!</text>
+          </svg>
+        </div>
+
+      </div>
+
+      <div class="card" style="max-width:360px">
+        <h3 style="margin-top:6px">Elige tu avatar</h3>
+        <div class="avatars" id="avatars">
+          <div class="avatar selected" data-avatar="peaton" id="av-peaton"><img alt="Peatón" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect rx='14' width='80' height='80' fill='%23fff7ff'/><circle cx='40' cy='28' r='12' fill='%23ffd28a'/><rect x='28' y='44' width='24' height='20' rx='6' fill='%23ff9bb3'/></svg>"><span>Peatón</span></div>
+          <div class="avatar" data-avatar="auto" id="av-auto"><img alt="Auto" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect rx='14' width='80' height='80' fill='%23ffffff'/><rect x='12' y='34' width='56' height='22' rx='8' fill='%2300a8ff'/></svg>"><span>Automóvil</span></div>
+          <div class="avatar" data-avatar="moto" id="av-moto"><img alt="Moto" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect rx='14' width='80' height='80' fill='%23fffef6'/><rect x='22' y='36' width='36' height='12' rx='6' fill='%23ffb86b'/></svg>"><span>Motocicleta</span></div>
+          <div class="avatar" data-avatar="bici" id="av-bici"><img alt="Bici" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect rx='14' width='80' height='80' fill='%23f6fff7'/><circle cx='28' cy='52' r='8' fill='%23222'/><circle cx='52' cy='52' r='8' fill='%23222'/></svg>"><span>Bicicleta</span></div>
+        </div>
+        <p class="small" style="margin-top:10px">El avatar solo cambia los mensajes y estética. ¡Escoge uno lindo! 🎀</p>
+      </div>
+    </section>
+
+    <section id="how" class="card" style="display:none;margin:12px 0">
+      <h3>Cómo jugar</h3>
+      <ol class="small">
+        <li>Elige avatar y presiona <strong>Iniciar juego</strong>.</li>
+        <li>Responde las 15 preguntas. Cada acierto suma 1 punto.</li>
+        <li>Al final verás puntaje, recomendaciones y una medalla.</li>
+      </ol>
+    </section>
+
+    <!-- Quiz -->
+    <section id="quizArea" class="quiz" style="margin-top:12px">
+      <div class="top-bar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div id="avatarPreview" style="display:flex;align-items:center;gap:10px">
+            <div id="avatarEmoji" style="font-size:28px">🚶</div>
+            <div>
+              <div class="small">Personaje</div>
+              <div id="avatarName" style="font-weight:800">Peatón</div>
+            </div>
+          </div>
+        </div>
+        <div class="progress-wrap" aria-hidden="true"><div class="progress-inner" id="progressBar"></div></div>
+        <div style="text-align:right">
+          <div class="small">Pregunta <strong id="qIndex">1</strong> / <strong id="qTotal">15</strong></div>
+          <div class="small">Puntaje: <strong id="scoreSmall">0</strong></div>
+        </div>
+      </div>
+
+      <div class="q-card">
+        <h2 class="q-title" id="qTitle">Título pregunta</h2>
+        <p class="q-desc" id="qDesc">Descripción</p>
+
+        <div class="scene" id="sceneQuestion" aria-hidden="true">
+          <!-- la imagen de la pregunta (SVG) se inyecta desde JS -->
+        </div>
+
+        <div class="options" id="optionsContainer"></div>
+        <div class="feedback" id="feedback"></div>
+
+        <div class="controls">
+          <button class="btn secondary" id="skipBtn">Omitir</button>
+          <button class="btn" id="nextBtn" style="margin-left:auto;display:none">Siguiente</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section id="resultArea" class="result">
+      <div class="card" style="text-align:center;max-width:720px;margin:0 auto">
+        <div style="font-size:38px">🎉 ¡Terminaste!</div>
+        <div class="score" id="finalScore">0 / 15</div>
+        <div id="finalMessage" style="font-weight:800;color:var(--accent)"></div>
+        <div class="recommendations" id="recommendations"></div>
+        <div style="margin-top:10px">
+          <button class="btn" id="playAgain">Volver a jugar</button>
+          <button class="btn secondary" id="goHome">Ir al inicio</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>Creado por <strong>Citlali Sánchez</strong> • Ayuda: ChatGPT (chatito)</div>
+    <div class="small">Imágenes: SVG embebido. Usa libremente para fines educativos.</div>
+  </footer>
+</div>
+
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+/* ---------------------------
+   Preguntas (con SVGs embebidos para imagenes)
+   --------------------------- */
+const QUESTIONS = [
+  { title:"Cruce sin semáforo", desc:"Cuando no hay semáforo, ¿por dónde debe cruzar un peatón de forma segura?",
+    svg:`<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="600" height="200" fill="#e8f7ff"/>
+      <rect y="120" width="600" height="80" fill="#2b2b2b"/>
+      <g><rect x="60" y="68" width="120" height="36" rx="10" fill="#ffb6d9"/></g>
+      <g>
+        <circle cx="300" cy="80" r="18" fill="#ffd28a"/>
+        <rect x="290" y="100" width="20" height="40" rx="6" fill="#ff9bb3"/>
+      </g>
+      <text x="18" y="32" font-size="14" fill="#045">Busca la esquina y cruza en el paso peatonal.</text>
+    </svg>`,
+    options:["Por la esquina, formando una línea recta.","Por donde tenga la vista más clara, incluso a mitad de la cuadra.","Por donde está el puente peatonal más cercano, incluso si está lejos."], correct:0 },
+
+  { title:"Prioridad del peatón", desc:"Si un semáforo está en verde para el tráfico pero un peatón ya cruzó, ¿qué hace el conductor?",
+    svg:`<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="600" height="200" fill="#fff7f0"/>
+      <rect y="120" width="600" height="80" fill="#28323a"/>
+      <g><rect x="220" y="72" width="80" height="32" rx="10" fill="#00a8ff"/></g>
+      <g><rect x="270" y="38" width="20" height="24" rx="4" fill="#ffd166"/></g>
+      <text x="18" y="32" font-size="14" fill="#333">El peatón que ya empezó a cruzar tiene prioridad.</text>
+    </svg>`,
+    options:["Continuar lentamente, ya que el peatón está invadiendo el carril.","Detener la marcha y esperar a que el peatón termine de cruzar.","Tocar la bocina para apurar al peatón."], correct:1 },
+
+  { title:"Ciclistas", desc:"¿Cuál es la regla fundamental para un ciclista al transitar?",
+    svg:`<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg">
+      <rect width="600" height="200" fill="#f1fff1"/>
+      <rect y="120" width="600" height="80" fill="#2b2b2b"/>
+      <g><circle cx="180" cy="146" r="18" fill="#222"/><circle cx="240" cy="146" r="18" fill="#222"/><rect x="198" y="100" width="40" height="10" rx="4" fill="#7be495"/></g>
+      <text x="18" y="32" font-size="14" fill="#333">Los ciclistas circulan en el mismo sentido y usan ciclovía si existe.</text>
+    </svg>`,
+    options:["Circular en sentido contrario al flujo vehicular.","Circular siempre por el carril derecho o la ciclovía en el mismo sentido del tránsito.","Circular sobre las banquetas si la calle está muy transitada."], correct:1 },
+
+  { title:"Zonas escolares", desc:"En zonas escolares y hospitales, ¿cuál es el límite recomendado?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fff9f0"/><text x="18" y="32" font-size="14" fill="#333">Reduce la velocidad y atiende señales.</text><rect y="120" width="600" height="80" fill="#2b2b2b"/></svg>,
+    options:["50 km/h.","30 km/h.","80 km/h."], correct:1 },
+
+  { title:"Glorieta", desc:"¿Qué debe hacer un conductor al acercarse a una glorieta?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#eef7ff"/><circle cx="300" cy="110" r="36" fill="#ffd166"/><text x="18" y="32" font-size="14" fill="#333">El que está dentro de la rotonda tiene prioridad.</text><rect y="120" width="600" height="80" fill="#2b2b2b"/></svg>,
+    options:["El que va entrando tiene la prioridad.","El vehículo que ya está circulando dentro de la glorieta tiene la prioridad.","Se rige por el principio de 'el que llega primero'."], correct:1 },
+
+  { title:"Distancia de seguridad", desc:"¿Cuál es la distancia mínima recomendada entre vehículos?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#f7fff3"/><text x="18" y="32" font-size="14" fill="#333">Mantén al menos la distancia de 2 segundos en condiciones normales.</text><rect y="120" width="600" height="80" fill="#2b2b2b"/></svg>,
+    options:["Un metro por cada 10 km/h de velocidad.","La distancia equivalente a 2 segundos de seguimiento.","Una distancia fija de 5 metros."], correct:1 },
+
+  { title:"Vehículos de emergencia", desc:"Si una ambulancia se acerca con sirena, ¿qué haces?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fff8f2"/><rect y="120" width="600" height="80" fill="#2b2b2b"/><text x="18" y="32" font-size="14" fill="#333">Oríllate y cede el paso para que puedan pasar.</text></svg>,
+    options:["Reducir la velocidad y ceder el paso orillándose a la derecha.","Acelerar para salir de su camino.","Seguir circulando si no está en tu carril."], correct:0 },
+
+  { title:"Teléfono móvil", desc:"¿Cuándo está permitido usar el móvil sin manos libres al conducir?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#f0f6ff"/><text x="18" y="32" font-size="14" fill="#333">Usar el móvil en la mano al conducir es peligroso y generalmente prohibido.</text></svg>,
+    options:["En el alto de un semáforo en rojo.","Solo para revisar el GPS.","En ninguna circunstancia."], correct:2 },
+
+  { title:"Línea continua", desc:"¿Qué indica una línea continua en medio de la carretera?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fffef6"/><rect x="0" y="120" width="600" height="80" fill="#2b2b2b"/><line x1="0" y1="80" x2="600" y2="80" stroke="#ffd166" stroke-width="6" stroke-linecap="round"/></svg>,
+    options:["Que está permitido adelantar o rebasar con precaución.","Que el rebase está prohibido.","Que hay un carril de alta velocidad."], correct:1 },
+
+  { title:"Señal triangular", desc:"¿Qué representa la señal triangular con borde rojo?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fff7ff"/><polygon points="300,30 260,110 340,110" fill="#fff"/><polygon points="300,40 265,108 335,108" fill="#ffefef" stroke="#ff5c5c" stroke-width="6"/></svg>,
+    options:["Señalización informativa (direcciones).","Señalización preventiva (advertencia de peligro).","Señalización restrictiva (obligaciones o prohibiciones)."], correct:1 },
+
+  { title:"Licencia moto", desc:"¿Qué licencia es obligatoria para conducir motocicleta?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#f7fff9"/><circle cx="220" cy="140" r="16" fill="#222"/><circle cx="340" cy="140" r="16" fill="#222"/><text x="18" y="32" font-size="14" fill="#333">Se necesita una licencia específica para conducir motocicleta.</text></svg>,
+    options:["Basta con la licencia de automovilista.","Una licencia específica para motocicleta.","No se requiere ninguna licencia, solo el casco."], correct:1 },
+
+  { title:"Luz ámbar", desc:"¿Cuál es la finalidad de la luz ámbar del semáforo?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fff8f2"/><g transform="translate(460,40)"><rect width="60" height="120" rx="12" fill="#333"/><circle cx="30" cy="30" r="14" fill="#ffd166"/><circle cx="30" cy="60" r="14" fill="#ffd166" opacity="0.3"/></g><text x="18" y="32" font-size="14" fill="#333">La luz ámbar advierte que vendrá la roja: detente si puedes hacerlo con seguridad.</text></svg>,
+    options:["Acelerar para alcanzar a pasar antes del rojo.","Advertir que el cambio a luz roja es inminente y que el conductor debe detenerse.","Funciona como luz intermitente de precaución."], correct:1 },
+
+  { title:"Alcohol", desc:"¿Cuál es la recomendación más segura sobre consumir alcohol antes de conducir?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fff7ff"/><text x="18" y="32" font-size="14" fill="#333">Lo más seguro es 0.0: no manejar después de beber.</text></svg>,
+    options:["0.40 mg/L.","Depende; mejor no beber nada.","0.15 mg/L."], correct:1 },
+
+  { title:"Cinturón", desc:"¿Es obligatorio el uso del cinturón de seguridad?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fffef6"/><text x="18" y="32" font-size="14" fill="#333">El cinturón es obligatorio para todos los ocupantes del vehículo.</text></svg>,
+    options:["Es obligatorio solo para el conductor y el copiloto.","Es obligatorio para todos los ocupantes del vehículo.","Solo es obligatorio en carreteras."], correct:1 },
+
+  { title:"Estacionamiento", desc:"¿Qué sanción aplica al estacionarse en doble fila o en lugar para discapacitados?",
+    svg:<svg viewBox="0 0 600 200" xmlns="http://www.w3.org/2000/svg"><rect width="600" height="200" fill="#fff7f2"/><text x="18" y="32" font-size="14" fill="#333">Multa y posible remisión al corralón: respeta los espacios reservados.</text></svg>,
+    options:["Solo una advertencia verbal.","Multa y posible remisión del vehículo (corralón).","Solamente una multa leve."], correct:1 }
+];
+
+/* ---------------------------
+   Estado y DOM
+   --------------------------- */
+let state = { index:0, score:0, avatar:"peaton", answered:false };
+const totalQ = QUESTIONS.length;
+
+const startBtn = document.getElementById('startBtn');
+const howBtn = document.getElementById('howBtn');
+const introSect = document.getElementById('intro');
+const howSect = document.getElementById('how');
+const quizArea = document.getElementById('quizArea');
+const resultArea = document.getElementById('resultArea');
+const qTitle = document.getElementById('qTitle');
+const qDesc = document.getElementById('qDesc');
+const optionsContainer = document.getElementById('optionsContainer');
+const qIndex = document.getElementById('qIndex');
+const qTotal = document.getElementById('qTotal');
+const progressBar = document.getElementById('progressBar');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const scoreSmall = document.getElementById('scoreSmall');
+const feedback = document.getElementById('feedback');
+const nextBtn = document.getElementById('nextBtn');
+const skipBtn = document.getElementById('skipBtn');
+const avatarEls = document.querySelectorAll('.avatar');
+const avatarName = document.getElementById('avatarName');
+const avatarEmoji = document.getElementById('avatarEmoji');
+const sceneQuestion = document.getElementById('sceneQuestion');
+const finalScore = document.getElementById('finalScore');
+const finalMessage = document.getElementById('finalMessage');
+const recommendationsEl = document.getElementById('recommendations');
+const playAgain = document.getElementById('playAgain');
+const goHome = document.getElementById('goHome');
+const confettiCanvas = document.getElementById('confettiCanvas');
+
+document.getElementById('qTotal').innerText = totalQ;
+document.getElementById('totalQuestions').innerText = totalQ;
+
+/* ---------------------------
+   Simple audio using WebAudio
+   --------------------------- */
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, duration=0.12, type='sine', vol=0.05){
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.value = vol;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start();
+  o.stop(audioCtx.currentTime + duration);
+}
+function soundCorrect(){ playTone(880,0.12,'sine',0.04); setTimeout(()=>playTone(1320,0.06,'sine',0.02),70); }
+function soundWrong(){ playTone(220,0.16,'sawtooth',0.07); }
+function soundFinish(){ playTone(660,0.22,'sine',0.06); setTimeout(()=>playTone(880,0.18,'sine',0.04),120); }
+
+/* ---------------------------
+   Avatar selection
+   --------------------------- */
+avatarEls.forEach(el=>{
+  el.addEventListener('click', ()=>{
+    avatarEls.forEach(x=>x.classList.remove('selected'));
+    el.classList.add('selected');
+    state.avatar = el.dataset.avatar;
+    updateAvatarPreview();
+  });
+});
+function updateAvatarPreview(){
+  avatarName.innerText = ({peaton:'Peatón',auto:'Automóvil',moto:'Motocicleta',bici:'Bicicleta'})[state.avatar];
+  avatarEmoji.innerText = ({peaton:'🚶',auto:'🚗',moto:'🏍',bici:'🚲'})[state.avatar];
+}
+
+/* ---------------------------
+   Start / How
+   --------------------------- */
+startBtn.addEventListener('click', ()=>{
+  // resume audio context on user gesture
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  introSect.style.display='none';
+  howSect.style.display='none';
+  quizArea.style.display='block';
+  state.index = 0; state.score = 0; state.answered = false;
+  updateUI();
+  showQuestion();
+});
+howBtn.addEventListener('click', ()=> { howSect.style.display = howSect.style.display === 'none' ? 'block' : 'none'; });
+
+/* ---------------------------
+   Show question (render SVG and options)
+   --------------------------- */
+function showQuestion(){
+  nextBtn.style.display='none'; feedback.innerText=''; optionsContainer.innerHTML=''; state.answered=false;
+  const q = QUESTIONS[state.index];
+  qTitle.innerText = q.title;
+  qDesc.innerText = q.desc;
+  qIndex.innerText = state.index + 1;
+  scoreDisplay.innerText = state.score;
+  scoreSmall.innerText = state.score;
+  // inject svg
+  sceneQuestion.innerHTML = q.svg;
+
+  // create options
+  q.options.forEach((opt, i)=>{
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.setAttribute('data-index', i);
+    div.innerHTML = <strong style="width:26px">${String.fromCharCode(65+i)}.</strong><div>${opt}</div>;
+    div.addEventListener('click', ()=> handleOptionClick(div, i));
+    optionsContainer.appendChild(div);
+  });
+
+  // update progress
+  const percent = Math.round((state.index)/totalQ * 100);
+  progressBar.style.width = percent + '%';
+}
+
+/* ---------------------------
+   Option click handling
+   --------------------------- */
+function handleOptionClick(el, idx){
+  if (state.answered) return;
+  state.answered = true;
+  const q = QUESTIONS[state.index];
+  const correct = q.correct;
+  const allOpts = optionsContainer.querySelectorAll('.option');
+
+  if (idx === correct){
+    el.classList.add('correct'); el.classList.add('pop');
+    soundCorrect();
+    feedback.innerText = "¡Correcto! +1 punto";
+    feedback.style.color = getComputedStyle(document.documentElement).getPropertyValue('--success');
+    state.score++;
+    document.getElementById('scoreDisplay').innerText = state.score;
+    document.getElementById('scoreSmall').innerText = state.score;
+  } else {
+    el.classList.add('wrong'); el.classList.add('pop');
+    soundWrong();
+    feedback.innerText = "Incorrecto — observa la respuesta correcta.";
+    feedback.style.color = getComputedStyle(document.documentElement).getPropertyValue('--danger');
+    // highlight correct option
+    allOpts.forEach(o=>{
+      if (parseInt(o.dataset.index) === correct) o.classList.add('correct');
+    });
+  }
+
+  nextBtn.style.display = 'inline-block';
+}
+
+/* ---------------------------
+   Next / Skip / Finish
+   --------------------------- */
+nextBtn.addEventListener('click', ()=> goToNext());
+skipBtn.addEventListener('click', ()=>{
+  if (!state.answered) feedback.innerText = "Pregunta omitida.";
+  const q = QUESTIONS[state.index]; const correct = q.correct;
+  optionsContainer.querySelectorAll('.option').forEach(o=> { if (parseInt(o.dataset.index) === correct) o.classList.add('correct'); });
+  state.answered = true; nextBtn.style.display = 'inline-block';
+});
+
+function goToNext(){
+  state.index++;
+  if (state.index >= totalQ) finishQuiz();
+  else showQuestion();
+}
+
+/* ---------------------------
+   Finish and results
+   --------------------------- */
+function finishQuiz(){
+  quizArea.style.display = 'none';
+  resultArea.style.display = 'block';
+  finalScore.innerText = ${state.score} / ${totalQ};
+  let tag='', msg='', recs=[];
+  if (state.score >= 13){
+    tag = 'Usuario ejemplar';
+    msg = '¡Excelente! Mantén estos buenos hábitos en la vía.';
+    recs = ['Sigue respetando zonas escolares.','Comparte lo que sabes con amistades.','Mantén siempre la atención al conducir o caminar.'];
+    launchConfetti(); soundFinish();
+  } else if (state.score >= 10){
+    tag = 'Buen usuario';
+    msg = 'Vas bien, pero refuerza algunos puntos.';
+    recs = ['Evita usar el móvil al conducir.','Revisa límites y señales.','Practica la distancia de 2 segundos.'];
+    soundFinish();
+  } else if (state.score >= 7){
+    tag = 'Con riesgos';
+    msg = 'Tienes conocimientos pero debes mejorar para evitar accidentes.';
+    recs = ['Estudia señales preventivas.','No cruces a mitad de la cuadra.','Usa casco/cinturón siempre.'];
+  } else {
+    tag = 'Necesita mejorar';
+    msg = 'Tu seguridad y la de otros está en riesgo. Repasa normas lo antes posible.';
+    recs = ['Nunca uses el celular mientras manejas.','Respeta semáforos y peatones.','Mantén distancia y cede el paso a emergencias.'];
+  }
+
+  // render recommendations
+  const recHtml = <div style="font-weight:800;margin-top:8px">${tag}</div><p style="color:var(--muted)">${msg}</p><ul style="text-align:left;margin:8px auto;max-width:600px">${recs.map(r=><li>${r}</li>).join('')}</ul>;
+  recommendationsEl.innerHTML = recHtml;
+}
+
+/* ---------------------------
+   Play again / go home
+   --------------------------- */
+playAgain.addEventListener('click', ()=>{
+  state.index = 0; state.score = 0; state.answered=false;
+  resultArea.style.display = 'none'; quizArea.style.display = 'block';
+  updateUI(); showQuestion();
+});
+goHome.addEventListener('click', ()=>{
+  resultArea.style.display = 'none'; introSect.style.display = 'flex'; quizArea.style.display = 'none';
+  state.index = 0; state.score = 0; state.answered=false; updateUI();
+});
+
+/* ---------------------------
+   UI updates
+   --------------------------- */
+function updateUI(){
+  document.getElementById('scoreDisplay').innerText = state.score;
+  document.getElementById('scoreSmall').innerText = state.score;
+  updateAvatarPreview();
+}
+function updateAvatarPreview(){
+  document.getElementById('avatarName').innerText = ({peaton:'Peatón',auto:'Automóvil',moto:'Motocicleta',bici:'Bicicleta'})[state.avatar];
+  document.getElementById('avatarEmoji').innerText = ({peaton:'🚶',auto:'🚗',moto:'🏍',bici:'🚲'})[state.avatar];
+}
+
+/* ---------------------------
+   Confetti (canvas)
+   --------------------------- */
+let confettiContext, confettiParticles = [], confettiActive = false;
+function launchConfetti(){
+  const canvas = confettiCanvas;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  confettiContext = canvas.getContext('2d');
+  confettiParticles = [];
+  confettiActive = true;
+  for (let i=0;i<160;i++){
+    confettiParticles.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*-canvas.height,
+      size: (Math.random()*8)+4,
+      speedY: 1+Math.random()*4,
+      speedX: -2 + Math.random()*4,
+      rot: Math.random()*360,
+      color: ['#ffd166','#06d6a0','#118ab2','#ef476f','#8338ec'][Math.floor(Math.random()*5)],
+      spin: (Math.random()*6)-3
+    });
+  }
+  requestAnimationFrame(confettiLoop);
+  setTimeout(()=>{ confettiActive = false; clearCanvas(); }, 4500);
+}
+function confettiLoop(){
+  if (!confettiActive){ clearCanvas(); return; }
+  const ctx = confettiContext; const canvas = confettiCanvas;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  confettiParticles.forEach(p=>{
+    p.x += p.speedX; p.y += p.speedY; p.rot += p.spin;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot * Math.PI/180);
+    ctx.fillStyle = p.color; ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.6);
+    ctx.restore();
+  });
+  requestAnimationFrame(confettiLoop);
+}
+function clearCanvas(){ if (confettiContext) confettiContext.clearRect(0,0,confettiCanvas.width,confettiCanvas.height); }
+
+/* ---------------------------
+   Keyboard accessibility
+   --------------------------- */
+document.addEventListener('keydown', (e)=>{
+  if (quizArea.style.display === 'block'){
+    if (e.key === 'Enter' && nextBtn.style.display === 'inline-block') goToNext();
+    if (e.key === 'Escape') { goHome.click(); }
+  }
+});
+
+/* ---------------------------
+   Init
+   --------------------------- */
+updateAvatarPreview();
+showQuestion(); // prepare first (UI hidden until start)
+</script>
+</body>
+</html>
